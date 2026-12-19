@@ -1,0 +1,79 @@
+# Torpedia Tweakz
+
+Crew control tweaks for Torpedia, aimed at cave diving.
+
+## Drive a sailor with the move keys
+
+Select one sailor and draft them. The move keys (W, A, S, D unless rebound) now move that sailor, on deck,
+on land and in the water. While they do, the submarine ignores those keys, even with the helm manned.
+Deselect or undraft the sailor and the keys steer the submarine again. A sailor operating the helm or
+another device is never moved this way.
+
+Turn this on with "Move a drafted sailor with movement keys (WASD)" in the mod's settings. It is off by default.
+
+## Box select and right-click to move
+
+Drag a box with the left mouse button to select every sailor inside it. With only crew selected, one sailor
+or many, a right-click on open ground sends them there at once instead of opening the menu. A group fans out
+over neighbouring cells. Right-click on a thing, such as an ore vein or a device, still opens its menu.
+
+Each selected sailor shows their route line, and their card in the crew bar lights up. A box selection never
+opens the inventory panel. Choose Attack on a creature's menu and every selected sailor attacks it.
+
+## Tools and haul from the backpack
+
+A sailor ordered to harvest uses a tool from their own backpack when the job needs one they are not holding.
+It also counts for the Harvest menu. A job that needs no tool, such as cutting kelp, uses the backpack's
+fastest tool for it, such as a harvesting knife. The tool goes into the tool slot for the job, and what it
+replaced goes back afterwards.
+
+A drafted sailor's leftover harvest goes into their backpack when the job ends. A pick up order by a sailor
+with full hands puts the item straight into the backpack instead of dropping what they hold. Both happen only
+when the backpack takes that kind of item and has room. Otherwise the game's usual behaviour applies.
+
+Turn these off with "Swap in a tool from the backpack when harvesting" and "Put harvest and pickups in the
+backpack" in the mod's settings. Both are on by default.
+
+## Stow nearby items in one trip
+
+A sailor on a stow order, from the Stow ship items button or the stow box, gathers the other ordered items
+within 10 tiles of walking, the game's own gather reach, before heading to storage. An item further off than
+that is gathered too when it is nearer to the sailor than to storage, as fetching it later would be the longer way. More of the kind in hand joins the hand stack. Anything
+else goes into the belt and backpack, and is stowed straight after the item in hand, each where the game would
+put it. The 10 tiles are measured again after every pickup, from where the sailor then stands, and along the
+route they would walk or swim, so an item behind a wall does not count. Of the items in reach the sailor takes
+the one farthest from storage first and works back, so none is left just out of reach behind them. Items lying in the water or on the
+seabed are gathered the same way, so one dive brings back everything close together.
+
+A sailor with no pack, a full pack, or an item no pack takes still gathers the kind in hand, and fetches the
+rest one at a time as before. If the order is cancelled or the sailor is called away, what they packed is put
+down where they stand.
+
+Turn this off with "Gather nearby stow items in one trip" in the mod's settings. It is on by default. With it
+off, the game's own rule applies: the kind in hand only, on the vessel only, within 10 tiles in a straight line.
+
+## Belt and backpack
+
+Sailors get a Belt slot beside their pack slot, so they can wear a mining belt and a backpack, such as a
+duffel bag, at the same time. The mining belt also takes coal. Harvest, pickups and stashed items try the belt
+first, then the backpack, then the game's usual behaviour. The inventory panel shows the belt in its own row.
+
+Turn this off with "Wear a mining belt and a backpack together" in the mod's settings. It is on by default
+and applies after a restart. With it off, a sailor wearing both drops the mining belt at their feet, with its
+contents, when the game loads.
+
+## Requirements
+
+This is a code mod, so it needs the [TorpediaML](https://github.com/TorpediaML/TorpediaML) mod loader. Install
+TorpediaML first and start the game with `TorpediaML.exe`. Started through `Torpedia.exe` alone, the game
+cannot load this mod.
+
+## Install
+
+Extract the `Tweakz` folder into `Documents\My Games\Torpedia\Mods`, not the game folder. The result must be
+`Documents\My Games\Torpedia\Mods\Tweakz\mod.toml`. Start the game with `TorpediaML.exe` and enable Torpedia
+Tweakz in the mod list.
+
+## Licence
+
+[MIT](LICENSE)

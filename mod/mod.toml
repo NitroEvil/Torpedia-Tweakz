@@ -1,0 +1,15 @@
+id = "tweakz"
+name = "Torpedia Tweakz"
+version = "0.1.0"
+author = "NitroEvil"
+description = "Crew control tweaks for cave diving: drive a drafted sailor with the move keys, box select crew and right-click to move them."
+assets = [
+"Data/Tweakz.xml",
+]
+
+[torpediaml]
+# TorpediaML with mod settings, which the move keys toggle needs.
+required_version = "0.6.0"
+
+[torpediaml.github]
+url = "https://github.com/NitroEvil/Torpedia-Tweakz"

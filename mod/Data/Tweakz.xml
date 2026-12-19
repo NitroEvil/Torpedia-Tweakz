@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Defs>
+    <!--
+        A second pack slot, for the mining belt. It has no Column, so the loadout columns leave it out, and it is
+        not PersonalStorage, so the game's one pack slot stays the backpack. The "belt-slot" mod setting moves
+        the mining belt into it when the game starts.
+    -->
+    <GenericSlot Id="Tweakz.Belt" Name="Belt">
+        <Icon><TextureRef Id="SlotPouch" /></Icon>
+    </GenericSlot>
+</Defs>
