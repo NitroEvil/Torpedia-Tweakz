@@ -62,6 +62,16 @@ Turn this off with "Wear a mining belt and a backpack together" in the mod's set
 and applies after a restart. With it off, a sailor wearing both drops the mining belt at their feet, with its
 contents, when the game loads.
 
+## Harvest in explored fog
+
+Things in fog the crew has already explored can be right-clicked, so a dead fish, an item or an ore vein seen
+faintly through the fog can be ordered harvested or picked up before it comes back into view, and a live fish
+attacked. The harvest, attack, salvage and stow cursors take them too. They get no hover outline or tooltip,
+just as the game draws them. Anything in an area never explored stays hidden, and a right-click there moves
+the crew as before.
+
+Turn this off with "Order things in explored fog" in the mod's settings. It is on by default.
+
 ## Requirements
 
 This is a code mod, so it needs the [TorpediaML](https://github.com/TorpediaML/TorpediaML) mod loader. Install
