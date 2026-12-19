@@ -1,6 +1,6 @@
 id = "tweakz"
 name = "Torpedia Tweakz"
-version = "0.1.0"
+version = "0.2.0"
 author = "NitroEvil"
 description = "Crew control tweaks for cave diving: drive a drafted sailor with the move keys, box select crew and right-click to move them."
 assets = [
