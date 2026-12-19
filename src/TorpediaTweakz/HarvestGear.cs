@@ -99,7 +99,8 @@ internal static class HarvestGear
         }
         Job job = _jobs.GetOrCreateValue(task);
         job.Harvester ??= agent;
-        if (job.Tool is not null || ReferenceEquals(job.CheckedFor, agent))
+        // Only at the target, so the walk or swim there keeps the gear in hand, such as a water scooter.
+        if (!task.IsWorking || job.Tool is not null || ReferenceEquals(job.CheckedFor, agent))
         {
             return;
         }
@@ -112,6 +113,10 @@ internal static class HarvestGear
         job.Tool = tool;
         Swap(agent, agent.Pouch, tool, job.Displaced);
     }
+
+    /// <summary>A required tool waiting in the agent's pack, which is swapped in on arrival rather than fetched beforehand.</summary>
+    internal static bool SwapsOnArrival(HarvestTask task, ThingDef missing) =>
+        !task.IsWorking && PackTool(task.Agent, missing) is not null;
 
     internal static void AfterClear(HarvestTask task)
     {

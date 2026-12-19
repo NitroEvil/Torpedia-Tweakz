@@ -130,6 +130,22 @@ internal static class HarvestTakesToolFromPack
     private static void Prefix(HarvestTask __instance) => HarvestGear.BeforeExecute(__instance);
 }
 
+/// <summary>
+/// A required tool in the sailor's pack is not fetched before the walk, as the game would, so it is not in hand
+/// until the sailor reaches the target.
+/// </summary>
+[HarmonyPatch(typeof(HarvestTask), "MissingTool")]
+internal static class PackToolWaitsForArrival
+{
+    private static void Postfix(HarvestTask __instance, ref ThingDef? __result)
+    {
+        if (__result is not null && HarvestGear.SwapsOnArrival(__instance, __result))
+        {
+            __result = null;
+        }
+    }
+}
+
 [HarmonyPatch(typeof(HarvestTask), nameof(HarvestTask.Clear))]
 internal static class HarvestEndRestoresGear
 {

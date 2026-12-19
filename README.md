@@ -24,8 +24,8 @@ opens the inventory panel. Choose Attack on a creature's menu and every selected
 
 A sailor ordered to harvest uses a tool from their own backpack when the job needs one they are not holding.
 It also counts for the Harvest menu. A job that needs no tool, such as cutting kelp, uses the backpack's
-fastest tool for it, such as a harvesting knife. The tool goes into the tool slot for the job, and what it
-replaced goes back afterwards.
+fastest tool for it, such as a harvesting knife. The tool goes into the tool slot once the sailor reaches the
+job, so gear such as a water scooter stays in hand on the way, and what it replaced goes back afterwards.
 
 A drafted sailor's leftover harvest goes into their backpack when the job ends. A pick up order by a sailor
 with full hands puts the item straight into the backpack instead of dropping what they hold. Both happen only
