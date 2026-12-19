@@ -371,3 +371,47 @@ internal static class StowReleasePutsPacksDown
 {
     private static void Prefix(StowTask __instance) => StowSweep.BeforeRelease(__instance);
 }
+
+/// <summary>
+/// The thing under the mouse, and the menu drawn for it, may be in explored fog. The hover outline and
+/// tooltip check fog themselves, so they still leave it unmarked.
+/// </summary>
+[HarmonyPatch]
+internal static class ExploredFogCanBeClicked
+{
+    private static readonly MethodInfo _thingFog = AccessTools.Method(typeof(Thing), nameof(Thing.IsInFogOfWar));
+
+    private static readonly MethodInfo _targetFog = AccessTools.Method(typeof(IInteractionTarget), nameof(IInteractionTarget.IsInFogOfWar));
+
+    private static readonly MethodInfo _hidden = AccessTools.Method(typeof(FogHarvest), nameof(FogHarvest.Hidden));
+
+    private static IEnumerable<MethodBase> TargetMethods() =>
+    [
+        AccessTools.Method(typeof(CursorManager), nameof(CursorManager.SortedCursorTarget)),
+        AccessTools.Method(typeof(Interactions), nameof(Interactions.Draw)),
+    ];
+
+    private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+    {
+        foreach (CodeInstruction instruction in instructions)
+        {
+            if (instruction.Calls(_thingFog) || instruction.Calls(_targetFog))
+            {
+                instruction.opcode = System.Reflection.Emit.OpCodes.Call;
+                instruction.operand = _hidden;
+            }
+            yield return instruction;
+        }
+    }
+}
+
+/// <summary>Area orders, such as harvest, attack, salvage or stow by drag, take things in explored fog.</summary>
+[HarmonyPatch(typeof(AreaOrder), "Seen")]
+internal static class AreaOrdersReachExploredFog
+{
+    private static bool Prefix(Thing thing, ref bool __result)
+    {
+        __result = !FogHarvest.Hidden(thing);
+        return false;
+    }
+}
