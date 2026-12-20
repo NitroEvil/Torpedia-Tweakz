@@ -53,8 +53,13 @@ that is gathered too when it is nearer to the sailor than to storage, as fetchin
 else goes into the belt and backpack, and is stowed straight after the item in hand, each where the game would
 put it. The 10 tiles are measured again after every pickup, from where the sailor then stands, and along the
 route they would walk or swim, so an item behind a wall does not count. Of the items in reach the sailor takes
-the one farthest from storage first and works back, so none is left just out of reach behind them. Items lying in the water or on the
-seabed are gathered the same way, so one dive brings back everything close together.
+the one farthest from storage first and works back, so none is left just out of reach behind them.
+
+In the water and on the seabed the sailor clears a 5x5 tile box at a time instead. The first box is around the
+first item they pick up; they take the nearest item in the box, then the next nearest, until it is empty. Then
+they swim to the nearest ordered item within 10 tiles and clear a box around it, and so on, until nothing is
+left in reach or their hand and packs are full, when they head to storage. So a dive works steadily through
+one area rather than crossing back and forth.
 
 A sailor with no pack, a full pack, or an item no pack takes still gathers the kind in hand, and fetches the
 rest one at a time as before. If the order is cancelled or the sailor is called away, what they packed is put

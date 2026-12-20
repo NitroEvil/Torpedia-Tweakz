@@ -35,7 +35,13 @@ internal static class StowSweep
 
         // Items the packs would not take after all, so the same task does not walk back to them.
         public readonly HashSet<Item> Refused = [];
+
+        // In the water, the centre of the collection box being cleared.
+        public LocalGridCoord? Anchor;
     }
+
+    // In the water, items are gathered a 5x5 box at a time: this many cells either side of the anchor.
+    private const int _boxRadius = 2;
 
     private static readonly ConditionalWeakTable<StowTask, Load> _loads = new();
 
@@ -59,7 +65,7 @@ internal static class StowSweep
         AccessTools.FieldRefAccess<StowTask, bool>("_picksStorage");
 
     private static readonly List<Item> _found = [];
-    private static readonly List<float> _fromStorage = [];
+    private static readonly List<float> _metric = [];
 
     /// <summary>
     /// Index of the candidate farthest from storage that is worth the walk, or -1. A walk is worth it within the
@@ -84,6 +90,35 @@ internal static class StowSweep
         }
         return best;
     }
+
+    /// <summary>
+    /// Index of the candidate with the shortest walk within the reach, or -1. The straight line is never longer
+    /// than the walk, so a candidate whose straight line cannot beat the best walk so far is not walked. A
+    /// negative walk means no route.
+    /// </summary>
+    internal static int Nearest(IReadOnlyList<float> straight, Func<int, float> walk, float reach)
+    {
+        int best = -1;
+        float bestWalk = reach;
+        for (int i = 0; i < straight.Count; i++)
+        {
+            if (best >= 0 ? straight[i] >= bestWalk : straight[i] > reach)
+            {
+                continue;
+            }
+            float walked = walk(i);
+            if (walked >= 0f && (best >= 0 ? walked < bestWalk : walked <= reach))
+            {
+                best = i;
+                bestWalk = walked;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>Whether a cell lies in the 5x5 collection box around the anchor.</summary>
+    internal static bool InBox(LocalGridCoord anchor, LocalGridCoord cell) =>
+        Math.Abs(cell.X - anchor.X) <= _boxRadius && Math.Abs(cell.Y - anchor.Y) <= _boxRadius;
 
     /// <summary>The game's own gather search for a stow order, with the reach measured as a walk. False leaves it to the game.</summary>
     internal static bool NextOfKind(GridBase vessel, KeyHash def, Human crew, GatherKind kind, out Item? found)
@@ -124,30 +159,69 @@ internal static class StowSweep
         return result.Status == NavStatus.Found ? result.Cost / nav.CheapestStep : -1f;
     }
 
-    private static Item? Next(IGridSpace space, Human crew, Predicate<Item> wanted)
+    /// <summary>Fills the found list with the ordered items of this space that are wanted and inside the sailor's tether.</summary>
+    private static void Collect(IGridSpace space, Human crew, Predicate<Item> wanted)
     {
-        LocalGridCoord from = space.AsLocalPosition(crew.WorldPosition);
         _found.Clear();
-        _fromStorage.Clear();
-        // With no storage chosen yet, the nearest item ranks first.
-        IStorage? storage = (crew.Task as StowTask)?.Storage;
         ReadOnlySpan<int> slots = Items.DensePool.ActiveSlots;
         for (int i = 0; i < slots.Length; i++)
         {
             Item item = Items.DensePool.AtSlot(slots[i]);
-            if (!Ordered(item, space) || !wanted(item))
-            {
-                continue;
-            }
-            float straight = Grid2.Distance(from, Cell(space, item));
-            float fromStorage = storage is null ? -straight : Apart(storage.WorldPosition, item.WorldPosition);
-            if (straight <= MathF.Max(Reach, fromStorage) && (crew.Tether is null || TetherRules.CanReach(crew, item.WorldPosition)))
+            if (Ordered(item, space) && wanted(item) && (crew.Tether is null || TetherRules.CanReach(crew, item.WorldPosition)))
             {
                 _found.Add(item);
-                _fromStorage.Add(fromStorage);
             }
         }
-        int best = Farthest(_fromStorage, i => Walk(space, crew, from, Cell(space, _found[i]), MathF.Max(Reach, _fromStorage[i])), Reach);
+    }
+
+    private static Item? Next(IGridSpace space, Human crew, Predicate<Item> wanted)
+    {
+        LocalGridCoord from = space.AsLocalPosition(crew.WorldPosition);
+        // With no storage chosen yet, the nearest item ranks first.
+        IStorage? storage = (crew.Task as StowTask)?.Storage;
+        float FromStorage(Item item) =>
+            storage is null ? -Grid2.Distance(from, Cell(space, item)) : Apart(storage.WorldPosition, item.WorldPosition);
+        Collect(space, crew, item => wanted(item) && Grid2.Distance(from, Cell(space, item)) <= MathF.Max(Reach, FromStorage(item)));
+        _metric.Clear();
+        foreach (Item item in _found)
+        {
+            _metric.Add(FromStorage(item));
+        }
+        int best = Farthest(_metric, i => Walk(space, crew, from, Cell(space, _found[i]), MathF.Max(Reach, _metric[i])), Reach);
+        Item? next = best < 0 ? null : _found[best];
+        _found.Clear();
+        return next;
+    }
+
+    /// <summary>
+    /// In the water: the nearest wanted item in the collection box, which starts around the first item picked up.
+    /// With the box cleared, the nearest wanted item within the reach, which becomes the next box's anchor.
+    /// </summary>
+    private static Item? NextInWater(IGridSpace space, Human crew, Load load, Predicate<Item> wanted)
+    {
+        LocalGridCoord from = space.AsLocalPosition(crew.WorldPosition);
+        LocalGridCoord anchor = load.Anchor ??= from;
+        Item? next = NearestTo(space, crew, from, item => wanted(item) && InBox(anchor, Cell(space, item)));
+        if (next is null)
+        {
+            next = NearestTo(space, crew, from, wanted);
+            if (next is not null)
+            {
+                load.Anchor = Cell(space, next);
+            }
+        }
+        return next;
+    }
+
+    private static Item? NearestTo(IGridSpace space, Human crew, LocalGridCoord from, Predicate<Item> wanted)
+    {
+        Collect(space, crew, wanted);
+        _metric.Clear();
+        foreach (Item item in _found)
+        {
+            _metric.Add(Grid2.Distance(from, Cell(space, item)));
+        }
+        int best = Nearest(_metric, i => Walk(space, crew, from, Cell(space, _found[i]), Reach), Reach);
         Item? next = best < 0 ? null : _found[best];
         _found.Clear();
         return next;
@@ -164,7 +238,8 @@ internal static class StowSweep
 
     /// <summary>
     /// With nothing more for the hand on the vessel, aims the task at the next ordered item a pack would take, or
-    /// in the water one the hand stack takes, marked as the game marks a pile it gathers.
+    /// in the water one the hand stack takes, marked as the game marks a pile it gathers. In the water the items
+    /// are taken a 5x5 box at a time, nearest first.
     /// </summary>
     internal static bool AimAtOther(StowTask task)
     {
@@ -175,9 +250,19 @@ internal static class StowSweep
         }
         IGridSpace space = agent.SpaceOf();
         _loads.TryGetValue(task, out Load? load);
-        Item? item = Next(space, agent, found =>
+        Predicate<Item> wanted = found =>
             (space is not GridBase && MergesInHand(agent, found))
-            || (load?.Refused.Contains(found) != true && BeltSlot.AnyPackTakes(agent, found)));
+            || (load?.Refused.Contains(found) != true && BeltSlot.AnyPackTakes(agent, found));
+        Item? item;
+        if (space is GridBase)
+        {
+            item = Next(space, agent, wanted);
+        }
+        else
+        {
+            load ??= _loads.GetOrCreateValue(task);
+            item = NextInWater(space, agent, load, wanted);
+        }
         if (item?.Task is not StowTask order)
         {
             return false;
@@ -243,6 +328,7 @@ internal static class StowSweep
             if (agent.MoveToHand(next) == ActionResult.Success)
             {
                 load.Refused.Clear();
+                load.Anchor = null;
                 _loads.Add(StowTask.Create(next, agent), load);
                 return;
             }
