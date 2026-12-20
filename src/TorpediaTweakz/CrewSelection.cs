@@ -170,15 +170,14 @@ internal static class CrewSelection
         {
             return;
         }
-        CursorManager cursor = CursorManager.Instance;
-        cursor.ClearSelectedThing();
         if (hits.Count == 1)
         {
-            cursor.SelectedHuman = hits[0];
-            // A box selects without opening the sailor's inventory, which a plain click does.
-            SelectableThings.ShowEntityInfo = false;
+            // Selects as a crew bar card click does, which opens the sailor's inventory.
+            GameManager.Instance.CycleSelectedHuman(hits[0]);
             return;
         }
+        CursorManager cursor = CursorManager.Instance;
+        cursor.ClearSelectedThing();
         Group(cursor).AddRange(hits);
     }
 
