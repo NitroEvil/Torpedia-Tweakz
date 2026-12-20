@@ -408,10 +408,27 @@ internal static class PackToPackMoveLeavesOldPack
 [HarmonyPatch(typeof(Human), nameof(Human.ReceiveYield))]
 internal static class YieldGoesInPacksFirst
 {
-    private static readonly Func<Human, Item, bool> _tryPouch =
+    internal static readonly Func<Human, Item, bool> TryPouch =
         AccessTools.MethodDelegate<Func<Human, Item, bool>>(AccessTools.Method(typeof(Human), "TryPouch", [typeof(Item)]));
 
-    private static bool Prefix(Human __instance, Item item) => !(HarvestGear.Stashing && _tryPouch(__instance, item));
+    private static bool Prefix(Human __instance, Item item) => !(HarvestGear.Stashing && TryPouch(__instance, item));
+}
+
+/// <summary>
+/// Harvest and salvage started with something in hand give their yield only to a hand stack of the same kind,
+/// and leave the rest where it spawned. That rest goes into the belt, then the backpack, instead.
+/// </summary>
+[HarmonyPatch(typeof(Human), "ReceiveHarvestYield")]
+internal static class HarvestYieldWithHandFullGoesInPacks
+{
+    private static void Postfix(Human __instance, Item item, Item? startingHand)
+    {
+        if (HarvestGear.Stashing && startingHand is not null && item && !item.IsDestroying && item.Quantity > 0
+            && item.StoredParent is null)
+        {
+            YieldGoesInPacksFirst.TryPouch(__instance, item);
+        }
+    }
 }
 
 /// <summary>A stow order's search for more of the held kind reaches as far as a short walk, not a straight line.</summary>
