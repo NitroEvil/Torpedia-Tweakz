@@ -2,6 +2,8 @@ id = "tweakz"
 name = "Torpedia Tweakz"
 version = "0.3.0"
 version_message = """
+In the water a sailor on a stow order now clears a 5x5 tile box at a time, nearest item first, before moving on to the next box, instead of crossing back and forth between the surface and the seabed.
+
 A harvest or mining order now stays on its target, with its progress, when the sailor is called away to sleep, eat, move or be drafted, and any free sailor picks it up again.
 Turn this off with Keep a harvest order when the sailor is called away in the mod's settings.
 """
@@ -12,7 +14,7 @@ assets = [
 ]
 
 [torpediaml]
-mod_version_preview = 1
+mod_version_preview = 3
 # TorpediaML with mod settings, which the move keys toggle needs.
 required_version = "0.6.0"
 
