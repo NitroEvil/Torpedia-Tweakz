@@ -2,6 +2,8 @@ id = "tweakz"
 name = "Torpedia Tweakz"
 version = "0.3.0"
 version_message = """
+A sailor who salvages or harvests while holding something else, such as food, now puts the yield in their mining belt or backpack instead of leaving it on the ground.
+
 In the water a sailor on a stow order now clears a 5x5 tile box at a time, nearest item first, before moving on to the next box, instead of crossing back and forth between the surface and the seabed.
 
 A harvest or mining order now stays on its target, with its progress, when the sailor is called away to sleep, eat, move or be drafted, and any free sailor picks it up again.
@@ -14,7 +16,6 @@ assets = [
 ]
 
 [torpediaml]
-mod_version_preview = 3
 # TorpediaML with mod settings, which the move keys toggle needs.
 required_version = "0.6.0"
 
