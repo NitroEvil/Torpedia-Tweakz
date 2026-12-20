@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-Builds the mod and packages it as dist/TorpediaTweakz-<version>.zip, holding one Tweakz folder to extract into
-the game's Mods folder. With -Publish it also creates the GitHub release for that version.
+Builds the mod and packages it as dist/<mod id>-<version>.zip, holding one Tweakz folder to extract into the
+game's Mods folder. With -Publish it also creates the GitHub release for that version. TorpediaML's update popup
+downloads only a release file with that name.
 
 The build needs the game's assemblies in refs/, so this runs on a machine with the game installed and cannot
 run on a hosted build server.
@@ -16,7 +17,12 @@ function Invoke-Checked([string]$what, [scriptblock]$command) {
     if ($LASTEXITCODE -ne 0) { throw "$what failed (exit code $LASTEXITCODE)." }
 }
 
-if ((Get-Content mod/mod.toml -Raw) -notmatch '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
+$manifest = Get-Content mod/mod.toml -Raw
+if ($manifest -notmatch '(?m)^id\s*=\s*"([a-z0-9-]+)"') {
+    throw 'mod/mod.toml has no id = "..." line.'
+}
+$id = $Matches[1]
+if ($manifest -notmatch '(?m)^version\s*=\s*"(\d+\.\d+\.\d+)"') {
     throw 'mod/mod.toml has no version = "MAJOR.MINOR.PATCH" line.'
 }
 $version = $Matches[1]
@@ -40,7 +46,7 @@ Invoke-Checked 'Build' { dotnet build -c Release }
 Invoke-Checked 'Tests' { dotnet test -c Release --no-build }
 
 $stage = 'dist/Tweakz'
-$zip = "dist/TorpediaTweakz-$version.zip"
+$zip = "dist/$id-$version.zip"
 if (Test-Path dist) { Remove-Item dist -Recurse -Force }
 New-Item -ItemType Directory $stage | Out-Null
 Copy-Item mod/* $stage -Recurse
