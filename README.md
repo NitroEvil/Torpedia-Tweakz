@@ -30,6 +30,8 @@ job, so gear such as a water scooter stays in hand on the way, and what it repla
 A drafted sailor's leftover harvest goes into their backpack when the job ends. A pick up order by a sailor
 with full hands puts the item straight into the backpack instead of dropping what they hold. Both happen only
 when the backpack takes that kind of item and has room. Otherwise the game's usual behaviour applies.
+Harvest and salvage by a sailor already holding something else, such as food, go into the backpack too,
+where the game would leave them on the ground.
 
 Turn these off with "Swap in a tool from the backpack when harvesting" and "Put harvest and pickups in the
 backpack" in the mod's settings. Both are on by default.
