@@ -34,6 +34,17 @@ when the backpack takes that kind of item and has room. Otherwise the game's usu
 Turn these off with "Swap in a tool from the backpack when harvesting" and "Put harvest and pickups in the
 backpack" in the mod's settings. Both are on by default.
 
+## Harvest orders survive interruptions
+
+A harvest or mining order stays on its target when the sailor is called away, to sleep, eat, refill their
+tank, follow a move or another order, or on being drafted. The work done so far is kept, and the order goes
+back to the crew, so any free sailor, or the same one later, picks it up where it was left. A drafted sailor
+whose hands and backpack are full also leaves the order for others. It ends only when the target is fully
+harvested or gone, or when the player stops it, with Stop or the cancel orders cursor.
+
+Turn this off with "Keep a harvest order when the sailor is called away" in the mod's settings. It is on by
+default. With it off, the game's own rule applies: a sailor called away drops the order and its progress.
+
 ## Stow nearby items in one trip
 
 A sailor on a stow order, from the Stow ship items button or the stow box, gathers the other ordered items

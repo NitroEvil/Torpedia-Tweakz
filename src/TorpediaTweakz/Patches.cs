@@ -153,6 +153,68 @@ internal static class HarvestEndRestoresGear
 }
 
 /// <summary>
+/// A harvest order ended while its sailor is called away waits for another sailor instead. The gear swap above
+/// is still undone for the sailor who leaves, as postfixes run when the original is skipped.
+/// </summary>
+[HarmonyPatch(typeof(HarvestTask), nameof(HarvestTask.Clear))]
+internal static class HarvestKeptWhenCalledAway
+{
+    private static bool Prefix(HarvestTask __instance) => !HarvestKeep.KeepOnClear(__instance);
+}
+
+[HarmonyPatch(typeof(HarvestTask), nameof(HarvestTask.OnExecute))]
+internal static class HarvestKeptWhenDraftedHandsFull
+{
+    private static void Postfix(HarvestTask __instance, TaskResult __result) => HarvestKeep.AfterExecute(__instance, __result);
+}
+
+/// <summary>
+/// The game ends a sailor's task when it seats another task on them, on a move order, and when they collapse
+/// from exhaustion. <c>Seat</c> is only ever closed over <see cref="Human"/> in the game.
+/// </summary>
+[HarmonyPatch]
+internal static class SailorCalledAway
+{
+    private static IEnumerable<MethodBase> TargetMethods() =>
+    [
+        AccessTools.Method(typeof(Torpedia.Tasks.PathTaskBase<Human>), "Seat"),
+        AccessTools.Method(typeof(Agent), nameof(Agent.PlayerOverridePath)),
+        AccessTools.Method(typeof(Human), "HandleSleeping"),
+    ];
+
+    private static void Prefix() => HarvestKeep.Interrupting++;
+
+    private static Exception? Finalizer(Exception? __exception)
+    {
+        HarvestKeep.Interrupting--;
+        return __exception;
+    }
+}
+
+/// <summary>Drafting a sailor ends their task.</summary>
+[HarmonyPatch(typeof(Human), nameof(Human.OnInteraction))]
+internal static class DraftCallsSailorAway
+{
+    private static void Prefix(InteractionObject interaction, bool doInteraction, out bool __state)
+    {
+        __state = doInteraction && interaction.Interaction == Interaction.Draft;
+        if (__state)
+        {
+            HarvestKeep.Interrupting++;
+        }
+    }
+
+    private static Exception? Finalizer(Exception? __exception, bool __state)
+    {
+        if (__state)
+        {
+            HarvestKeep.Interrupting--;
+        }
+        return __exception;
+    }
+}
+
+/// <summary>
 /// The submarine reads the move keys whenever its helm is manned. While those keys drive a sailor, it sees them
 /// as released, so one key press never moves both.
 /// </summary>

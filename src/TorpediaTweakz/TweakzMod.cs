@@ -12,6 +12,7 @@ public sealed class TweakzMod : ITorpediaMod
         HarvestGear.StashItems = context.Settings.Toggle("stash-items", "Put harvest and pickups in the backpack", true);
         StowSweep.Enabled = context.Settings.Toggle("stow-sweep", "Gather nearby stow items in one trip", true);
         FogHarvest.Enabled = context.Settings.Toggle("fog-harvest", "Order things in explored fog", true);
+        HarvestKeep.Enabled = context.Settings.Toggle("keep-harvest", "Keep a harvest order when the sailor is called away", true);
         context.Harmony.PatchAll(typeof(TweakzMod).Assembly);
     }
 }
