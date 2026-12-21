@@ -132,10 +132,18 @@ internal static class StowSweep
         return true;
     }
 
-    /// <summary>A loose item in this space with a stow order no sailor has taken, as the game's gather wants it.</summary>
-    private static bool Ordered(Item item, IGridSpace space) =>
+    /// <summary>
+    /// A loose item reached from this space with a stow order no sailor has taken, as the game's gather wants it.
+    /// </summary>
+    private static bool Ordered(Item item, IGridSpace space, Human crew) =>
         item && !item.IsDestroying && item.StoredParent is null && item.Task is StowTask { IsOpenStowOrder: true }
-        && !item.HeldByAgent && item.CanCollect && !item.MissionThing && item.SpaceOf() == space;
+        && !item.HeldByAgent && item.CanCollect && !item.MissionThing && ReachOf(item, crew).GridSpace == space;
+
+    /// <summary>
+    /// Where the game sends a sailor to take the item. An item floating against a hull belongs to the vessel but
+    /// is reached from a water cell of the world, and one at the surface from the cell below it.
+    /// </summary>
+    private static SpacialGrid ReachOf(Item item, Human crew) => new(item, crew);
 
     /// <summary>The cost of the route between two cells of a space, in level steps, or negative when it is over the cap.</summary>
     private static float Walk(IGridSpace space, Human crew, LocalGridCoord from, LocalGridCoord to, float cap)
@@ -167,7 +175,7 @@ internal static class StowSweep
         for (int i = 0; i < slots.Length; i++)
         {
             Item item = Items.DensePool.AtSlot(slots[i]);
-            if (Ordered(item, space) && wanted(item) && (crew.Tether is null || TetherRules.CanReach(crew, item.WorldPosition)))
+            if (Ordered(item, space, crew) && wanted(item) && (crew.Tether is null || TetherRules.CanReach(crew, item.WorldPosition)))
             {
                 _found.Add(item);
             }
@@ -180,14 +188,14 @@ internal static class StowSweep
         // With no storage chosen yet, the nearest item ranks first.
         IStorage? storage = (crew.Task as StowTask)?.Storage;
         float FromStorage(Item item) =>
-            storage is null ? -Grid2.Distance(from, Cell(space, item)) : Apart(storage.WorldPosition, item.WorldPosition);
-        Collect(space, crew, item => wanted(item) && Grid2.Distance(from, Cell(space, item)) <= MathF.Max(Reach, FromStorage(item)));
+            storage is null ? -Grid2.Distance(from, Cell(crew, item)) : Apart(storage.WorldPosition, item.WorldPosition);
+        Collect(space, crew, item => wanted(item) && Grid2.Distance(from, Cell(crew, item)) <= MathF.Max(Reach, FromStorage(item)));
         _metric.Clear();
         foreach (Item item in _found)
         {
             _metric.Add(FromStorage(item));
         }
-        int best = Farthest(_metric, i => Walk(space, crew, from, Cell(space, _found[i]), MathF.Max(Reach, _metric[i])), Reach);
+        int best = Farthest(_metric, i => Walk(space, crew, from, Cell(crew, _found[i]), MathF.Max(Reach, _metric[i])), Reach);
         Item? next = best < 0 ? null : _found[best];
         _found.Clear();
         return next;
@@ -201,13 +209,13 @@ internal static class StowSweep
     {
         LocalGridCoord from = space.AsLocalPosition(crew.WorldPosition);
         LocalGridCoord anchor = load.Anchor ??= from;
-        Item? next = NearestTo(space, crew, from, item => wanted(item) && InBox(anchor, Cell(space, item)));
+        Item? next = NearestTo(space, crew, from, item => wanted(item) && InBox(anchor, Cell(crew, item)));
         if (next is null)
         {
             next = NearestTo(space, crew, from, wanted);
             if (next is not null)
             {
-                load.Anchor = Cell(space, next);
+                load.Anchor = Cell(crew, next);
             }
         }
         return next;
@@ -219,9 +227,9 @@ internal static class StowSweep
         _metric.Clear();
         foreach (Item item in _found)
         {
-            _metric.Add(Grid2.Distance(from, Cell(space, item)));
+            _metric.Add(Grid2.Distance(from, Cell(crew, item)));
         }
-        int best = Nearest(_metric, i => Walk(space, crew, from, Cell(space, _found[i]), Reach), Reach);
+        int best = Nearest(_metric, i => Walk(space, crew, from, Cell(crew, _found[i]), Reach), Reach);
         Item? next = best < 0 ? null : _found[best];
         _found.Clear();
         return next;
@@ -229,8 +237,8 @@ internal static class StowSweep
 
     private static float Apart(Brutal.Numerics.float2 a, Brutal.Numerics.float2 b) => MathF.Sqrt((a.X - b.X) * (a.X - b.X) + (a.Y - b.Y) * (a.Y - b.Y));
 
-    private static LocalGridCoord Cell(IGridSpace space, Item item) =>
-        space is GridBase ? item.LocalGridCoord : space.AsLocalPosition(item.WorldPosition);
+    /// <summary>The cell a sailor takes the item from, in the space <see cref="Ordered"/> matched it to.</summary>
+    private static LocalGridCoord Cell(Human crew, Item item) => ReachOf(item, crew).LocalGridCoord;
 
     /// <summary>More of the held kind, off the vessel, where the game's own gather does not look.</summary>
     private static bool MergesInHand(Human agent, Item item) =>
