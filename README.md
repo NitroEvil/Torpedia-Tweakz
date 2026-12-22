@@ -90,6 +90,12 @@ the crew as before.
 
 Turn this off with "Order things in explored fog" in the mod's settings. It is on by default.
 
+## Refuelling other bases
+
+A reactor or lantern in another base that runs out of fuel no longer calls your crew over to refuel it from
+anywhere on the map. The game offers them that work by mistake, and offers it again when it is stopped. Your crew
+still do it when you order it.
+
 ## Requirements
 
 This is a code mod, so it needs the [TorpediaML](https://github.com/TorpediaML/TorpediaML) mod loader. Install

@@ -2,6 +2,7 @@ using System.Reflection;
 using HarmonyLib;
 using Torpedia;
 using Torpedia.InputSystem;
+using Torpedia.Tasks;
 
 namespace TorpediaTweakz;
 
@@ -509,4 +510,15 @@ internal static class AreaOrdersReachExploredFog
         __result = !FogHarvest.Hidden(thing);
         return false;
     }
+}
+
+/// <summary>
+/// Player crew do not volunteer to refuel another base. This works around a bug in the game, seen in 0.1.6091.
+/// Remove the patch, with <see cref="ForeignSupply"/>, once the game fixes it.
+/// </summary>
+[HarmonyPatch(typeof(Agents), "MayTake")]
+internal static class CrewLeaveOtherBasesRefuelling
+{
+    private static void Postfix(Human human, TaskBase task, ref bool __result) =>
+        __result = __result && !ForeignSupply.Refuses(human, task);
 }
