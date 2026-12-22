@@ -1,8 +1,8 @@
 id = "tweakz"
 name = "Torpedia Tweakz"
-version = "0.3.1"
+version = "0.3.2"
 version_message = """
-A sailor on a stow order now gathers every item floating under a hull or at the surface in one pass, instead of carrying them back one at a time.
+Your crew no longer swim across the map to refuel a reactor or lantern in another base when it runs out of fuel. They still do it when you order it.
 """
 author = "NitroEvil"
 description = "Crew control and hauling tweaks for cave diving: drive a drafted sailor with the move keys, box select crew and right-click to move them, keep harvest yield in the packs and gather stow orders in fewer trips."
