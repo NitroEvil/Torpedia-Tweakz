@@ -125,6 +125,22 @@ internal static class PickUpGoesInPackWhenHandFull
     }
 }
 
+/// <summary>
+/// A sailor whose job has them pick something up puts what they hold in a pack with room for it. The game drops it
+/// on the floor.
+/// </summary>
+[HarmonyPatch(typeof(Human), nameof(Human.TryPickUp), [typeof(Item)])]
+internal static class HeldItemGoesInPackBeforePickUp
+{
+    private static void Prefix(Human __instance, Item item)
+    {
+        if (HarvestGear.Stashing && __instance.CarriedItem is { } held && !ReferenceEquals(held, item))
+        {
+            __instance.StoreInPouch(held);
+        }
+    }
+}
+
 [HarmonyPatch(typeof(HarvestTask), nameof(HarvestTask.OnExecute))]
 internal static class HarvestTakesToolFromPack
 {

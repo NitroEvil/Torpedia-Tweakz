@@ -28,8 +28,10 @@ fastest tool for it, such as a harvesting knife. The tool goes into the tool slo
 job, so gear such as a water scooter stays in hand on the way, and what it replaced goes back afterwards.
 
 A drafted sailor's leftover harvest goes into their backpack when the job ends. A pick up order by a sailor
-with full hands puts the item straight into the backpack instead of dropping what they hold. Both happen only
-when the backpack takes that kind of item and has room. Otherwise the game's usual behaviour applies.
+with full hands puts the item straight into the backpack instead of dropping what they hold. When any other job,
+such as stowing or eating, has a sailor pick something up, what they hold goes into the backpack first. All of
+this happens only when the backpack takes that kind of item and has room. Otherwise the game's usual behaviour
+applies.
 Harvest and salvage by a sailor already holding something else, such as food, go into the backpack too,
 where the game would leave them on the ground.
 
