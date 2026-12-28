@@ -1,6 +1,7 @@
 using System.Runtime.CompilerServices;
 using HarmonyLib;
 using Torpedia;
+using Torpedia.Tasks;
 using Torpedia.Util;
 
 namespace TorpediaTweakz;
@@ -8,7 +9,7 @@ namespace TorpediaTweakz;
 /// <summary>
 /// A sailor on a stow order gathers the other ordered items within a short walk before heading to storage: more
 /// of the held kind into the hand stack, and anything else into their belt and backpack. The packed items are
-/// then stowed one after another, each where the game would put it.
+/// then stowed one after another, each where the game would put it, followed by the haul the packs already held.
 /// </summary>
 internal static class StowSweep
 {
@@ -63,6 +64,15 @@ internal static class StowSweep
 
     private static readonly AccessTools.FieldRef<StowTask, bool> _picksStorage =
         AccessTools.FieldRefAccess<StowTask, bool>("_picksStorage");
+
+    private delegate PathTaskBase<Human>? BestJob(Human human, out int rank, out float steps);
+
+    // The job the game would hand this sailor next.
+    private static readonly BestJob _bestJob = AccessTools.MethodDelegate<BestJob>(AccessTools.Method(typeof(WorkChoice), "Best"));
+
+    // While the game runs its tasks the waiting jobs are only partly listed, so nobody can be told to be out of work.
+    private static readonly AccessTools.FieldRef<bool> _runningTasks =
+        AccessTools.StaticFieldRefAccess<bool>(AccessTools.Field(typeof(Torpedia.Tasks.Tasks), "_iterating"));
 
     private static readonly List<Item> _found = [];
     private static readonly List<float> _metric = [];
@@ -311,37 +321,132 @@ internal static class StowSweep
 
     /// <summary>
     /// After a task ends. Finished: the sailor takes the next packed item in hand and stows it, carrying the rest
-    /// along. Otherwise the packed items are put down, and ordered stowed again unless the player stopped it.
+    /// along, and after those the haul already in their packs. Otherwise the packed items are put down, and
+    /// ordered stowed again unless the player stopped it.
     /// </summary>
     internal static void AfterClear(StowTask task, Human? agent, bool finished)
     {
-        if (!_loads.TryGetValue(task, out Load? load))
+        if (_loads.TryGetValue(task, out Load? load))
         {
-            return;
+            _loads.Remove(task);
         }
-        _loads.Remove(task);
         if (agent is null || !agent || agent.IsDestroying || agent.IsDead || !finished)
         {
-            PutDown(load, agent, !task.StoppedByPlayer);
+            if (load is not null)
+            {
+                PutDown(load, agent, !task.StoppedByPlayer);
+            }
             return;
         }
-        while (load.Packed.Count > 0)
+        // A sailor the finished order sent back to an earlier job keeps their packs as they are.
+        bool emptiesPacks = !Off && _picksStorage(task) && !agent.NonPlayableCharacter && agent.Task is null;
+        while (true)
         {
-            Item next = load.Packed[0];
-            load.Packed.RemoveAt(0);
-            if (!InPackOf(agent, next))
+            Item? next = NextPacked(agent, load);
+            if (next is null && emptiesPacks)
             {
-                continue;
+                next = NextHaul(agent);
             }
-            if (agent.MoveToHand(next) == ActionResult.Success)
+            if (next is null)
             {
-                load.Refused.Clear();
-                load.Anchor = null;
-                _loads.Add(StowTask.Create(next, agent), load);
+                return;
+            }
+            if (TakeInHand(agent, next))
+            {
+                StowTask follow = StowTask.Create(next, agent);
+                if (load is not null)
+                {
+                    load.Refused.Clear();
+                    load.Anchor = null;
+                    _loads.Add(follow, load);
+                }
                 return;
             }
             Drop(next, reorder: true);
         }
+    }
+
+    /// <summary>
+    /// Takes an item from a pack into the hand. The game clears its haul mark on the way out, which is put back so
+    /// that a sailor called away before stowing it still stows it once idle.
+    /// </summary>
+    private static bool TakeInHand(Human agent, Item item)
+    {
+        bool haul = item.WorkHaul;
+        if (agent.MoveToHand(item) != ActionResult.Success)
+        {
+            return false;
+        }
+        item.WorkHaul = haul;
+        return true;
+    }
+
+    /// <summary>The next item this order put in a pack that is still there.</summary>
+    private static Item? NextPacked(Human agent, Load? load)
+    {
+        while (load?.Packed.Count > 0)
+        {
+            Item next = load.Packed[0];
+            load.Packed.RemoveAt(0);
+            if (InPackOf(agent, next))
+            {
+                return next;
+            }
+        }
+        return null;
+    }
+
+    /// <summary>
+    /// The next harvested or salvaged item in the sailor's packs that some storage would take. Anything else in a
+    /// pack is the sailor's own, such as tools, rations and bandages.
+    /// </summary>
+    private static Item? NextHaul(Human agent) => Haul(BeltSlot.BackpackOf(agent)) ?? Haul(BeltSlot.BeltOf(agent));
+
+    private static Item? Haul(PortableChest? pack) =>
+        pack?.StoredItems.Find(item => item.WorkHaul && !item.IsDestroying && item.Task is null
+            && StowTask.FindStorageFor(item) is not null);
+
+    /// <summary>
+    /// An idle sailor aboard with no haul in hand starts stowing the haul in their packs. What they hold goes into
+    /// a pack first, and when none can take it the haul stays put. A sailor is also idle for a moment between two
+    /// jobs, so one with a job waiting keeps their packs for it. Returns whether a stow was started.
+    /// </summary>
+    internal static bool StowPackHaul(Human human)
+    {
+        if (Off || human.NonPlayableCharacter || human.Task is not null || human.Parent != GameManager.PlayerGridBase
+            || _runningTasks() || NextHaul(human) is not { StoredParent: PortableChest pack } next
+            || _bestJob(human, out _, out _) is not null)
+        {
+            return false;
+        }
+        // Moving the haul to the hand swaps the two, so a full pack still has room for a held item of a kind it takes.
+        if (human.CarriedItem is { } held
+            && (held.Task is not null || (!human.StashCarriedInPouch() && !pack.StorageController.IsEnabled(held.DefHash))))
+        {
+            return false;
+        }
+        if (!TakeInHand(human, next))
+        {
+            return false;
+        }
+        StowTask.Create(next, human);
+        return true;
+    }
+
+    /// <summary>
+    /// A sailor who finishes a piece of salvage with no room left stows their haul before the next piece, as the
+    /// game has one do after harvesting. Otherwise what they cannot carry is left at the wreck.
+    /// </summary>
+    internal static void AfterSalvage(SalvageTask task)
+    {
+        Human agent = task.Agent;
+        if (Off || agent is null || agent.NonPlayableCharacter || agent.Drafted || agent.CarriedItem is not { WorkHaul: true } held
+            || agent.StashCarriedInPouch() || (held is Stackable { HasFreeSpace: true } && NextHaul(agent) is null))
+        {
+            return;
+        }
+        task.ReleaseAgent();
+        agent.StowWorkHaul();
     }
 
     /// <summary>Before a task lets go of its sailor to wait for another: the packed items do not leave with them.</summary>
