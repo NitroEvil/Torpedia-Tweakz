@@ -67,6 +67,13 @@ A sailor with no pack, a full pack, or an item no pack takes still gathers the k
 rest one at a time as before. If the order is cancelled or the sailor is called away, what they packed is put
 down where they stand.
 
+Once the order's own items are stowed, the sailor also stows the harvest and salvage already in their belt and
+backpack, one item after another. A sailor with no job left to do does the same without an order, so the haul
+from a dive puts itself away. While there is ore left to mine or a wreck left to salvage they carry on until
+they have no room left, stow, and go back for the rest. Only what was harvested or salvaged is stowed: tools, rations, bandages and anything put
+in a pack by hand or picked up stay there. Harvest that joins a stack already in the pack, such as kelp onto
+carried kelp, makes the whole stack haul. If the sailor is called away, the rest stays in the pack for later.
+
 Turn this off with "Gather nearby stow items in one trip" in the mod's settings. It is on by default. With it
 off, the game's own rule applies: the kind in hand only, on the vessel only, within 10 tiles in a straight line.
 

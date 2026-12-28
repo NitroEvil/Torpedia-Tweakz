@@ -412,7 +412,11 @@ internal static class YieldGoesInPacksFirst
     internal static readonly Func<Human, Item, bool> TryPouch =
         AccessTools.MethodDelegate<Func<Human, Item, bool>>(AccessTools.Method(typeof(Human), "TryPouch", [typeof(Item)]));
 
-    private static bool Prefix(Human __instance, Item item) => !(HarvestGear.Stashing && TryPouch(__instance, item));
+    private static bool Prefix(Human __instance, Item item)
+    {
+        item.WorkHaul = true;
+        return !(HarvestGear.Stashing && TryPouch(__instance, item));
+    }
 }
 
 /// <summary>
@@ -427,9 +431,87 @@ internal static class HarvestYieldWithHandFullGoesInPacks
         if (HarvestGear.Stashing && startingHand is not null && item && !item.IsDestroying && item.Quantity > 0
             && item.StoredParent is null)
         {
-            YieldGoesInPacksFirst.TryPouch(__instance, item);
+            item.WorkHaul = true;
+            if (!YieldGoesInPacksFirst.TryPouch(__instance, item))
+            {
+                item.WorkHaul = false;
+            }
         }
     }
+}
+
+/// <summary>
+/// Haul stays marked as haul in a pack, and through a save, so it can be told from the sailor's own things. The
+/// game keeps the mark only in the hand.
+/// </summary>
+[HarmonyPatch(typeof(Item), nameof(Item.SetInStorageProperties))]
+internal static class HaulStaysMarkedInPack
+{
+    private static void Prefix(Item __instance, out bool __state) => __state = __instance.WorkHaul;
+
+    private static void Postfix(Item __instance, Thing storedParent, bool __state)
+    {
+        if (storedParent is PortableChest)
+        {
+            __instance.WorkHaul = __state;
+        }
+    }
+}
+
+/// <summary>A pack stack that haul is added to becomes haul.</summary>
+[HarmonyPatch(typeof(Stackable), nameof(Stackable.Merge))]
+internal static class HaulMarksPackStack
+{
+    private static void Prefix(Stackable __instance, out int __state) => __state = __instance.Quantity;
+
+    private static void Postfix(Stackable __instance, Item item, int __state)
+    {
+        if (item.WorkHaul && __instance.StoredParent is PortableChest && __instance.Quantity > __state)
+        {
+            __instance.WorkHaul = true;
+        }
+    }
+}
+
+/// <summary>
+/// Haul stashed from the hand is put down before it enters the pack, which clears its mark. This runs before the
+/// other patches on the same method, which can also put it down.
+/// </summary>
+[HarmonyPatch(typeof(Human), nameof(Human.StoreInPouch))]
+internal static class StashedHaulStaysMarked
+{
+    private static Item? _haul;
+
+    [HarmonyPriority(Priority.First)]
+    private static void Prefix(Item item) => _haul = item is { WorkHaul: true } ? item : null;
+
+    private static void Finalizer() => _haul = null;
+
+    [HarmonyPatch(typeof(PortableChest), nameof(PortableChest.SetInStorage))]
+    private static class OnEntry
+    {
+        private static void Prefix(Item item)
+        {
+            if (item is not null && ReferenceEquals(item, _haul))
+            {
+                item.WorkHaul = true;
+            }
+        }
+    }
+}
+
+/// <summary>The game has an idle sailor aboard stow haul from the hand. With none there, they stow what is in their packs.</summary>
+[HarmonyPatch(typeof(Human), nameof(Human.StowWorkHaul))]
+internal static class IdleSailorStowsPackHaul
+{
+    private static void Postfix(Human __instance, ref bool __result) =>
+        __result = __result || StowSweep.StowPackHaul(__instance);
+}
+
+[HarmonyPatch(typeof(SalvageTask), "Finish")]
+internal static class FullSailorStowsBetweenSalvage
+{
+    private static void Postfix(SalvageTask __instance) => StowSweep.AfterSalvage(__instance);
 }
 
 /// <summary>A stow order's search for more of the held kind reaches as far as a short walk, not a straight line.</summary>
