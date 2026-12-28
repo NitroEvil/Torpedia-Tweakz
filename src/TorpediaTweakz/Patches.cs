@@ -514,6 +514,47 @@ internal static class FullSailorStowsBetweenSalvage
     private static void Postfix(SalvageTask __instance) => StowSweep.AfterSalvage(__instance);
 }
 
+[HarmonyPatch(typeof(Item), nameof(Item.OnInteraction))]
+internal static class PackItemHasStow
+{
+    private static bool Prefix(Item __instance, InteractionObject interaction, bool doInteraction, ref InteractionResult __result)
+    {
+        if (interaction.Interaction != Interaction.Stow || PackMenu.StowItem(__instance, doInteraction) is not { } result)
+        {
+            return true;
+        }
+        __result = result;
+        return false;
+    }
+}
+
+/// <summary>A worn pack uses the game's <see cref="Interaction.StowAll"/>, which no item answers to.</summary>
+[HarmonyPatch(typeof(PortableChest), nameof(PortableChest.OnInteraction))]
+internal static class WornPackHasStowContents
+{
+    private static bool Prefix(PortableChest __instance, InteractionObject interaction, bool doInteraction, ref InteractionResult __result)
+    {
+        if (interaction.Interaction != Interaction.StowAll)
+        {
+            return true;
+        }
+        __result = PackMenu.StowAll(__instance, doInteraction);
+        return false;
+    }
+}
+
+[HarmonyPatch(typeof(GameStrings), nameof(GameStrings.FindGameStringFromEnum))]
+internal static class StowContentsLabel
+{
+    private static void Postfix(Interaction interaction, IInteractionTarget thing, ref GameString __result)
+    {
+        if (interaction == Interaction.StowAll && thing is PortableChest)
+        {
+            __result = PackMenu.StowContents;
+        }
+    }
+}
+
 /// <summary>A stow order's search for more of the held kind reaches as far as a short walk, not a straight line.</summary>
 [HarmonyPatch(typeof(Items), nameof(Items.NearestGather))]
 internal static class StowGatherReachIsWalked

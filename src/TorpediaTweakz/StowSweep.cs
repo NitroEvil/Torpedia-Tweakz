@@ -28,7 +28,7 @@ internal static class StowSweep
     /// <summary>The player's mod setting. Off leaves stow orders to the game.</summary>
     internal static TorpediaML.ModSetting<bool>? Enabled;
 
-    private static bool Off => Enabled is { Value: false };
+    internal static bool Off => Enabled is { Value: false };
 
     private sealed class Load
     {
@@ -368,17 +368,49 @@ internal static class StowSweep
 
     /// <summary>
     /// Takes an item from a pack into the hand. The game clears its haul mark on the way out, which is put back so
-    /// that a sailor called away before stowing it still stows it once idle.
+    /// that a sailor called away before stowing it still stows it once idle. The same goes for haul already in
+    /// hand, which swaps into the pack.
     /// </summary>
     private static bool TakeInHand(Human agent, Item item)
     {
         bool haul = item.WorkHaul;
+        Item? heldHaul = agent.CarriedItem is { WorkHaul: true } held ? held : null;
         if (agent.MoveToHand(item) != ActionResult.Success)
         {
             return false;
         }
         item.WorkHaul = haul;
+        if (heldHaul is not null && InPackOf(agent, heldHaul))
+        {
+            heldHaul.WorkHaul = true;
+        }
         return true;
+    }
+
+    /// <summary>Whether taking an item from this pack leaves the sailor a place for what they hold, so it is not dropped.</summary>
+    internal static bool KeepsHeld(Human human, PortableChest pack) =>
+        human.CarriedItem is not { } held || BeltSlot.AnyPackTakes(human, held) || pack.StorageController.IsEnabled(held.DefHash);
+
+    /// <summary>
+    /// The player's order to stow an item from a pack, in place of what the sailor is doing. What they hold goes
+    /// into a pack first, or swaps places with the item.
+    /// </summary>
+    internal static void StowFromPack(Human human, Item item)
+    {
+        human.PlayerOverridePath();
+        // Ending a stow order puts down what it had packed, which can be this item.
+        if (!InPackOf(human, item) || !KeepsHeld(human, (PortableChest)item.StoredParent))
+        {
+            return;
+        }
+        if (human.CarriedItem is { } held)
+        {
+            human.StoreInPouch(held);
+        }
+        if (TakeInHand(human, item))
+        {
+            StowTask.Create(item, human);
+        }
     }
 
     /// <summary>The next item this order put in a pack that is still there.</summary>
@@ -484,6 +516,6 @@ internal static class StowSweep
         }
     }
 
-    private static bool InPackOf(Human agent, Item item) =>
+    internal static bool InPackOf(Human agent, Item item) =>
         item && !item.IsDestroying && item.StoredParent is PortableChest pack && ReferenceEquals(pack.StoredParent, agent);
 }

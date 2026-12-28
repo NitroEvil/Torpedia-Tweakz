@@ -74,8 +74,15 @@ they have no room left, stow, and go back for the rest. Only what was harvested 
 in a pack by hand or picked up stay there. Harvest that joins a stack already in the pack, such as kelp onto
 carried kelp, makes the whole stack haul. If the sailor is called away, the rest stays in the pack for later.
 
+Right-click an item in a belt or backpack and choose Stow to have the sailor put it away now. Right-click the
+belt or backpack itself and choose Stow contents to have them put away the harvest, salvage and raw
+materials in it. Tools, food, bandages, ammunition and repair kits stay, unless the food was harvested. Both
+replace what the sailor is doing. A tool in hand goes into a pack first, and both are greyed out when no pack
+has room for it.
+
 Turn this off with "Gather nearby stow items in one trip" in the mod's settings. It is on by default. With it
-off, the game's own rule applies: the kind in hand only, on the vessel only, within 10 tiles in a straight line.
+off, the game's own rule applies: the kind in hand only, on the vessel only, within 10 tiles in a straight line,
+and Stow contents is not offered. Stow on a single item always works.
 
 ## Belt and backpack
 
