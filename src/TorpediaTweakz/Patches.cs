@@ -516,10 +516,15 @@ internal static class StashedHaulStaysMarked
     }
 }
 
-/// <summary>The game has an idle sailor aboard stow haul from the hand. With none there, they stow what is in their packs.</summary>
+/// <summary>
+/// The game has an idle sailor aboard stow haul from the hand. Food held there first fills an empty Food slot. With
+/// no haul in hand, they stow the cargo in their packs.
+/// </summary>
 [HarmonyPatch(typeof(Human), nameof(Human.StowWorkHaul))]
 internal static class IdleSailorStowsPackHaul
 {
+    private static void Prefix(Human __instance) => StowSweep.SettleHeldFood(__instance);
+
     private static void Postfix(Human __instance, ref bool __result) =>
         __result = __result || StowSweep.StowPackHaul(__instance);
 }

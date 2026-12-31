@@ -30,6 +30,33 @@ internal static class StowSweep
 
     internal static bool Off => Enabled is { Value: false };
 
+    /// <summary>The player's mod settings for what crew keep in their packs. Off makes that kind cargo.</summary>
+    internal static TorpediaML.ModSetting<bool>? KeepFood;
+    internal static TorpediaML.ModSetting<bool>? KeepMedical;
+    internal static TorpediaML.ModSetting<bool>? KeepSupplies;
+
+    /// <summary>Whether a stowable item in a pack is put away: haul always, anything else unless the sailor keeps it.</summary>
+    internal static bool Cargo(bool stowable, bool haul, bool kept) => stowable && (haul || !kept);
+
+    /// <summary>
+    /// Whether an item in a pack is cargo, to be put away, rather than the sailor's own. Harvest, salvage and what
+    /// a stow order gathered always are. Raw materials are too, and food, medicine, ammunition and repair kits
+    /// when the player has crew not keep them. The rest is kept: tools, weapons, diving gear and mission items.
+    /// </summary>
+    internal static bool IsCargo(Item item) => Cargo(item.Stowable && !item.MissionThing, item.WorkHaul, Kept(item));
+
+    private static bool Kept(Item item) => item switch
+    {
+        Food => KeepFood is not { Value: false },
+        AmmunitionBase or RepairKit => KeepSupplies is not { Value: false },
+        Resource => false,
+        _ => !Items.IsHealing(item) || KeepMedical is not { Value: false },
+    };
+
+    /// <summary>Whether the pack holds a stack the sailor keeps that this item would join, and so be kept with it.</summary>
+    private static bool JoinsKept(PortableChest? pack, Item item) =>
+        pack?.StoredItems.Exists(stored => !IsCargo(stored) && stored.CanMerge(item)) == true;
+
     private sealed class Load
     {
         public readonly List<Item> Packed = [];
@@ -270,7 +297,8 @@ internal static class StowSweep
         _loads.TryGetValue(task, out Load? load);
         Predicate<Item> wanted = found =>
             (space is not GridBase && MergesInHand(agent, found))
-            || (load?.Refused.Contains(found) != true && BeltSlot.AnyPackTakes(agent, found));
+            || (load?.Refused.Contains(found) != true && BeltSlot.AnyPackTakes(agent, found)
+                && !JoinsKept(BeltSlot.BeltOf(agent), found) && !JoinsKept(BeltSlot.BackpackOf(agent), found));
         Item? item;
         if (space is GridBase)
         {
@@ -291,8 +319,8 @@ internal static class StowSweep
     }
 
     /// <summary>
-    /// On reaching a pile the hand cannot merge, ends that pile's own order and puts it in a pack, to stow once
-    /// the held item is. False leaves the pile to the game.
+    /// On reaching a pile the hand cannot merge, ends that pile's own order and puts it in a pack as haul, to stow
+    /// once the held item is. False leaves the pile to the game.
     /// </summary>
     internal static bool TakeIntoPack(StowTask task)
     {
@@ -307,6 +335,7 @@ internal static class StowSweep
         _releasePile(task);
         _absorb(order);
         Load load = _loads.GetOrCreateValue(task);
+        pile.WorkHaul = true;
         if (agent.StoreInPouch(pile))
         {
             load.Packed.Add(pile);
@@ -353,6 +382,11 @@ internal static class StowSweep
             }
             if (TakeInHand(agent, next))
             {
+                FillFoodSlot(agent);
+                if (!ReferenceEquals(agent.CarriedItem, next))
+                {
+                    continue;
+                }
                 StowTask follow = StowTask.Create(next, agent);
                 if (load is not null)
                 {
@@ -428,19 +462,45 @@ internal static class StowSweep
         return null;
     }
 
-    /// <summary>
-    /// The next harvested or salvaged item in the sailor's packs that some storage would take. Anything else in a
-    /// pack is the sailor's own, such as tools, rations and bandages.
-    /// </summary>
+    /// <summary>The next cargo item in the sailor's packs that some storage would take.</summary>
     private static Item? NextHaul(Human agent) => Haul(BeltSlot.BackpackOf(agent)) ?? Haul(BeltSlot.BeltOf(agent));
 
-    private static Item? Haul(PortableChest? pack) =>
-        pack?.StoredItems.Find(item => item.WorkHaul && !item.IsDestroying && item.Task is null
+    internal static Item? Haul(PortableChest? pack) =>
+        pack?.StoredItems.Find(item => IsCargo(item) && !item.IsDestroying && item.Task is null
             && StowTask.FindStorageFor(item) is not null);
 
+    /// <summary>Puts one of the fresh food a sailor holds in their Food slot when that slot is empty.</summary>
+    private static void FillFoodSlot(Human human)
+    {
+        if (human.CarriedItem is Food { IsRancid: false, Task: null } food && food.SlotTypeDef != SlotTypeDef.None
+            && human.EntityStorageController.GetOccupant(food.SlotTypeDef) is null
+            && !human.GuestRefuses(Interaction.AddToFoodSlot))
+        {
+            human.AddToFoodSlot(food.Quantity > 1 && food.Split(1) is Food one ? one : food);
+        }
+    }
+
     /// <summary>
-    /// An idle sailor aboard with no haul in hand starts stowing the haul in their packs. What they hold goes into
-    /// a pack first, and when none can take it the haul stays put. A sailor is also idle for a moment between two
+    /// An idle sailor aboard holding food fills their empty Food slot from it. What is left in the hand becomes
+    /// haul when crew do not keep food, so the game has them stow it.
+    /// </summary>
+    internal static void SettleHeldFood(Human human)
+    {
+        if (Off || human.NonPlayableCharacter || human.Task is not null || human.Parent != GameManager.PlayerGridBase
+            || human.CarriedItem is not Food { Task: null })
+        {
+            return;
+        }
+        FillFoodSlot(human);
+        if (human.CarriedItem is Food left && IsCargo(left))
+        {
+            left.WorkHaul = true;
+        }
+    }
+
+    /// <summary>
+    /// An idle sailor aboard with no haul in hand starts stowing the cargo in their packs. What they hold goes into
+    /// a pack first, and when none can take it the cargo stays put. A sailor is also idle for a moment between two
     /// jobs, so one with a job waiting keeps their packs for it. Returns whether a stow was started.
     /// </summary>
     internal static bool StowPackHaul(Human human)
@@ -461,7 +521,11 @@ internal static class StowSweep
         {
             return false;
         }
-        StowTask.Create(next, human);
+        FillFoodSlot(human);
+        if (ReferenceEquals(human.CarriedItem, next))
+        {
+            StowTask.Create(next, human);
+        }
         return true;
     }
 
