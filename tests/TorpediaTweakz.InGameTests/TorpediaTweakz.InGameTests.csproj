@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="TUnit" Version="1.95.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\TorpediaTweakz\TorpediaTweakz.csproj" ReferenceOutputAssembly="false" />
+  </ItemGroup>
+
+  <!-- Lays out the mod GameSession installs. -->
+  <Target Name="StageMod" AfterTargets="Build">
+    <ItemGroup>
+      <TweakzMod Include="..\..\mod\**" />
+    </ItemGroup>
+    <RemoveDir Directories="$(OutDir)Tweakz" />
+    <Copy SourceFiles="@(TweakzMod)" DestinationFiles="@(TweakzMod->'$(OutDir)Tweakz\%(RecursiveDir)%(Filename)%(Extension)')" />
+  </Target>
+
+</Project>

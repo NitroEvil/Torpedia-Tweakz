@@ -23,6 +23,12 @@
     <InternalsVisibleTo Include="TorpediaTweakz.Tests" />
   </ItemGroup>
 
+  <!-- What the Debug-only test console commands need. -->
+  <ItemGroup Condition="'$(Configuration)' == 'Debug'">
+    <Reference Include="Brutal.ImGui.Abstractions" HintPath="$(Refs)Brutal.ImGui.Abstractions.dll" Private="false" />
+    <Reference Include="Brutal.Logging" HintPath="$(Refs)Brutal.Logging.dll" Private="false" />
+  </ItemGroup>
+
   <Target Name="CopyToMod" AfterTargets="Build">
     <Copy SourceFiles="$(TargetPath)" DestinationFolder="$(MSBuildThisFileDirectory)..\..\mod\Code" />
   </Target>
