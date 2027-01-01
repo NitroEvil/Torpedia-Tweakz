@@ -666,3 +666,17 @@ internal static class CrewLeaveOtherBasesRefuelling
     private static void Postfix(Human human, TaskBase task, ref bool __result) =>
         __result = __result && !ForeignSupply.Refuses(human, task);
 }
+
+/// <summary>A fuel delivery that lands in a generator is followed by the next, until the generator is full.</summary>
+[HarmonyPatch(typeof(StowTask), nameof(StowTask.OnFinished))]
+internal static class RefuelCarriesOnUntilFull
+{
+    private static void Postfix(StowTask __instance) => RefuelFill.Landed(__instance);
+}
+
+/// <summary>Places the deliveries <see cref="RefuelCarriesOnUntilFull"/> asked for.</summary>
+[HarmonyPatch(typeof(Logistics), nameof(Logistics.Tick))]
+internal static class RefuelOrdersNextDelivery
+{
+    private static void Postfix() => RefuelFill.OrderNext();
+}
