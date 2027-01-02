@@ -8,6 +8,7 @@
     <Project Path="src/TorpediaTweakz/TorpediaTweakz.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/TorpediaTweakz.InGameTests/TorpediaTweakz.InGameTests.csproj" />
     <Project Path="tests/TorpediaTweakz.Tests/TorpediaTweakz.Tests.csproj" />
   </Folder>
 </Solution>

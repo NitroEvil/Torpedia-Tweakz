@@ -116,6 +116,17 @@ the crew as before.
 
 Turn this off with "Order things in explored fog" in the mod's settings. It is on by default.
 
+## Refuel fills a generator
+
+A Refuel order on a steam generator, diesel generator or reactor now carries on until every fuel slot is full.
+In the game one order is one pile of fuel, so filling a generator takes an order per pile. Here the same sailor
+fetches the next pile as soon as one is loaded, until the generator is full or no fuel is left in reach. A
+running generator calls for fuel by itself once it is burning its last unit, and is then filled the same way.
+One that has already gone out does not call, as in the game: order Refuel. Stop the delivery to end it early.
+Which fuels are fetched is still set by the generator's own fuel filter.
+
+Turn this off with "Refuel fills a generator to the top" in the mod's settings. It is on by default.
+
 ## Refuelling other bases
 
 A reactor or lantern in another base that runs out of fuel no longer calls your crew over to refuel it from

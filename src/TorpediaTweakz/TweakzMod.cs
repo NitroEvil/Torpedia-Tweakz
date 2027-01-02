@@ -16,6 +16,10 @@ public sealed class TweakzMod : ITorpediaMod
         StowSweep.KeepSupplies = context.Settings.Toggle("keep-supplies", "Crew keep ammunition and repair kits in their packs", true);
         FogHarvest.Enabled = context.Settings.Toggle("fog-harvest", "Order things in explored fog", true);
         HarvestKeep.Enabled = context.Settings.Toggle("keep-harvest", "Keep a harvest order when the sailor is called away", true);
+        RefuelFill.Enabled = context.Settings.Toggle("refuel-fill", "Refuel fills a generator to the top", true);
+#if DEBUG
+        TestHooks.Register(this);
+#endif
         context.Harmony.PatchAll(typeof(TweakzMod).Assembly);
     }
 }

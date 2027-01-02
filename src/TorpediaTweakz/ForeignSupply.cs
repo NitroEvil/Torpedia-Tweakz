@@ -26,7 +26,7 @@ internal static class ForeignSupply
     /// <summary>
     /// Whether the destination asked for the delivery itself, rather than the player ordering it.
     /// </summary>
-    private static bool IsAutomatic(StowTask delivery)
+    internal static bool IsAutomatic(StowTask delivery)
     {
         int need = _needs.IndexOfDelivery(delivery);
         return need >= 0 && !_needs[need].Ordered;
