@@ -72,13 +72,23 @@ down where they stand.
 Once the order's own items are stowed, the sailor also stows the harvest and salvage already in their belt and
 backpack, one item after another. A sailor with no job left to do does the same without an order, so the haul
 from a dive puts itself away. While there is ore left to mine or a wreck left to salvage they carry on until
-they have no room left, stow, and go back for the rest. Only what was harvested or salvaged is stowed: tools, rations, bandages and anything put
-in a pack by hand or picked up stay there. Harvest that joins a stack already in the pack, such as kelp onto
-carried kelp, makes the whole stack haul. If the sailor is called away, the rest stays in the pack for later.
+they have no room left, stow, and go back for the rest. Raw materials in a pack, and whatever a stow order
+gathered into it, are put away the same way. Tools, weapons and diving gear always stay. Harvest that joins a
+stack already in the pack, such as kelp onto carried kelp, makes the whole stack haul. If the sailor is called
+away, the rest stays in the pack and is stowed later.
+
+Three settings choose what else the crew keep in their packs, all on by default: "Crew keep food in their
+packs", "Crew keep bandages and medicine in their packs" and "Crew keep ammunition and repair kits in their
+packs". Turn one off and that kind is put away with the rest. Food that was harvested is always put away. A
+stow order does not gather an item into a pack where it would join a stack the sailor keeps, such as a fish
+onto their rations. That item is carried to storage by hand instead.
+
+A sailor with an empty Food slot puts one fresh food in it, from food they hold while idle or from food they
+are about to stow out of a pack. With "Crew keep food in their packs" off, an idle sailor also stows the food
+left in their hand.
 
 Right-click an item in a belt or backpack and choose Stow to have the sailor put it away now. Right-click the
-belt or backpack itself and choose Stow contents to have them put away the harvest, salvage and raw
-materials in it. Tools, food, bandages, ammunition and repair kits stay, unless the food was harvested. Both
+belt or backpack itself and choose Stow contents to have them put away everything in it they do not keep. Both
 replace what the sailor is doing. A tool in hand goes into a pack first, and both are greyed out when no pack
 has room for it.
 

@@ -11,6 +11,9 @@ public sealed class TweakzMod : ITorpediaMod
         BeltSlot.Enabled = context.Settings.Toggle("belt-slot", "Wear a mining belt and a backpack together (applies after a restart)", true);
         HarvestGear.StashItems = context.Settings.Toggle("stash-items", "Put harvest and pickups in the backpack", true);
         StowSweep.Enabled = context.Settings.Toggle("stow-sweep", "Gather nearby stow items in one trip", true);
+        StowSweep.KeepFood = context.Settings.Toggle("keep-food", "Crew keep food in their packs", true);
+        StowSweep.KeepMedical = context.Settings.Toggle("keep-medical", "Crew keep bandages and medicine in their packs", true);
+        StowSweep.KeepSupplies = context.Settings.Toggle("keep-supplies", "Crew keep ammunition and repair kits in their packs", true);
         FogHarvest.Enabled = context.Settings.Toggle("fog-harvest", "Order things in explored fog", true);
         HarvestKeep.Enabled = context.Settings.Toggle("keep-harvest", "Keep a harvest order when the sailor is called away", true);
         context.Harmony.PatchAll(typeof(TweakzMod).Assembly);

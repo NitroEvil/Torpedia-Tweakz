@@ -88,4 +88,14 @@ public sealed class StowSweepTests
         int cx = x + dx, cy = y + dy;
         await Assert.That(StowSweep.InBox(new LocalGridCoord(in x, in y), new LocalGridCoord(in cx, in cy))).IsEqualTo(inside);
     }
+
+    [Test]
+    [Arguments(true, true, true, true)]
+    [Arguments(true, false, false, true)]
+    [Arguments(true, false, true, false)]
+    [Arguments(false, true, false, false)]
+    public async Task Cargo_is_stowable_haul_or_what_the_sailor_does_not_keep(bool stowable, bool haul, bool kept, bool cargo)
+    {
+        await Assert.That(StowSweep.Cargo(stowable, haul, kept)).IsEqualTo(cargo);
+    }
 }

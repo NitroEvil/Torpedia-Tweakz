@@ -1,14 +1,12 @@
 id = "tweakz"
 name = "Torpedia Tweakz"
-version = "0.4.0"
+version = "0.5.0"
 version_message = """
-Your crew now put away what they harvest and salvage by themselves. A sailor with no job left stows the haul in their belt or pouch, and so does one who has just finished a stow order. While there is ore left to mine or a wreck left to salvage they carry on until they have no room, stow, and go back for the rest. Tools, food and bandages stay in the belt or pouch.
+You now choose what your crew keep in their belt and pouch. Three new settings, all on to start with: crew keep food, crew keep bandages and medicine, and crew keep ammunition and repair kits. Turn one off and your crew put that kind away with the rest. Tools, weapons and diving gear always stay.
 
-Air works as before. A sailor mining or salvaging still heads back to catch their breath when their air runs low, then returns to the job. A drafted sailor does not, so keep an eye on their air yourself.
+Items no longer get stuck in a belt or pouch. What a stow order gathers is always put away, also after a save or when the sailor is called away. Raw materials in a belt or pouch are now put away by an idle sailor too, as harvest and salvage already were.
 
-Stow now works when you right-click an item in a belt or pouch. Right-click the belt or pouch itself and choose Stow contents to put away the harvest, salvage and raw materials in it.
-
-A sailor whose job has them pick something up now puts what they hold in their belt or pouch when it has room, instead of dropping it.
+A sailor with an empty Food slot now puts one fresh food in it, from food they hold while idle or from food they are about to stow.
 """
 author = "NitroEvil"
 description = "Crew control and hauling tweaks for cave diving: drive a drafted sailor with the move keys, box select crew and right-click to move them, keep harvest yield in the packs and gather stow orders in fewer trips."
